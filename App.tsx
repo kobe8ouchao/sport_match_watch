@@ -448,17 +448,15 @@ const Dashboard: React.FC = () => {
                       }
                       // For ATP matches in top view, only show if at least one player has curatedRank <= 10
                       if (selectedLeagueId === 'top' && match.leagueId === 'tennis.atp') {
-                        
                         const homeRank = match.homeTeam.curatedRank?.current || undefined;
                         const awayRank = match.awayTeam.curatedRank?.current || undefined;
-                        console.log(homeRank, awayRank);
-                        if ((homeRank !== undefined && homeRank <= 10) ) {
-                          return true;
-                        }else if ((awayRank !== undefined && awayRank <= 10)) {
-                          return true;
-                        }else{
-                          return false;
-                        }
+                        return (homeRank !== undefined && homeRank <= 10) || (awayRank !== undefined && awayRank <= 10);
+                      }
+                      // For WTA matches in top view, only show if at least one player has curatedRank <= 30
+                      if (selectedLeagueId === 'top' && match.leagueId === 'tennis.wta') {
+                        const homeRank = match.homeTeam.curatedRank?.current || undefined;
+                        const awayRank = match.awayTeam.curatedRank?.current || undefined;
+                        return (homeRank !== undefined && homeRank <= 30) || (awayRank !== undefined && awayRank <= 30);
                       }
                       return true;
                     })
@@ -533,9 +531,15 @@ const Dashboard: React.FC = () => {
                           }
                           // For ATP matches in top view, only show if at least one player has curatedRank <= 10
                           if (selectedLeagueId === 'top' && match.leagueId === 'tennis.atp') {
-                            const homeRank = match.homeTeam.curatedRank;
-                            const awayRank = match.awayTeam.curatedRank;
+                            const homeRank = match.homeTeam.curatedRank?.current || undefined;
+                            const awayRank = match.awayTeam.curatedRank?.current || undefined;
                             return (homeRank !== undefined && homeRank <= 10) || (awayRank !== undefined && awayRank <= 10);
+                          }
+                          // For WTA matches in top view, only show if at least one player has curatedRank <= 30
+                          if (selectedLeagueId === 'top' && match.leagueId === 'tennis.wta') {
+                            const homeRank = match.homeTeam.curatedRank?.current || undefined;
+                            const awayRank = match.awayTeam.curatedRank?.current || undefined;
+                            return (homeRank !== undefined && homeRank <= 30) || (awayRank !== undefined && awayRank <= 30);
                           }
                           return true;
                         })
