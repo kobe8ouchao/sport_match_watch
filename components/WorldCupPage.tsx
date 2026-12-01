@@ -110,6 +110,69 @@ const GROUPS = [
     }
 ];
 
+// FAQ content for users and generative engines (kept in sync with the FAQPage JSON-LD below)
+const FAQ_ITEMS: { question: string; answer: string }[] = [
+    {
+        question: 'How many teams are in the 2026 World Cup?',
+        answer: 'The FIFA World Cup 2026 features 48 teams — expanded from 32 — divided into 12 groups of four. A total of 104 matches will be played across Canada, Mexico and the United States.'
+    },
+    {
+        question: 'When and where is the 2026 World Cup?',
+        answer: 'The tournament runs from June 11 to July 19, 2026, hosted by 16 cities in three countries: Canada, Mexico and the United States. The opening match is at Estadio Azteca in Mexico City on June 11, and the final is at MetLife Stadium in New York/New Jersey on July 19, 2026.'
+    },
+    {
+        question: 'How does the 2026 World Cup knockout qualification work?',
+        answer: 'The top two teams from each of the 12 groups advance automatically to the Round of 32, joined by the eight best third-placed teams. From there the tournament is a single-elimination knockout bracket through the Round of 16, quarterfinals, semifinals and final.'
+    },
+    {
+        question: 'How many matches does each host country stage?',
+        answer: 'The United States hosts 78 matches, including every match from the quarterfinals onward. Canada and Mexico each host 13 matches. The final will be played at MetLife Stadium in the New York/New Jersey area.'
+    },
+    {
+        question: 'Where can I see live World Cup 2026 standings and results?',
+        answer: 'This page shows live group standings for all 12 groups and the results and schedule of all 104 matches, with data refreshed from ESPN. Bookmark sportlive.win/world-cup-2026 for up-to-date tables, scores and the knockout bracket.'
+    }
+];
+
+// Structured data for search engines and AI crawlers (GEO)
+const WORLD_CUP_STRUCTURED_DATA = {
+    '@context': 'https://schema.org',
+    '@graph': [
+        {
+            '@type': 'SportsEvent',
+            name: 'FIFA World Cup 2026',
+            sport: 'Soccer',
+            startDate: '2026-06-11',
+            endDate: '2026-07-19',
+            eventStatus: 'https://schema.org/EventScheduled',
+            eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+            url: 'https://sportlive.win/world-cup-2026',
+            description: 'The FIFA World Cup 2026 is the 23rd FIFA World Cup, featuring 48 teams and 104 matches hosted by Canada, Mexico and the United States from June 11 to July 19, 2026.',
+            location: {
+                '@type': 'Place',
+                name: 'Canada, Mexico and United States (16 host cities)',
+                address: { '@type': 'PostalAddress', addressCountry: ['CA', 'MX', 'US'] }
+            },
+            organizer: { '@type': 'Organization', name: 'FIFA', url: 'https://www.fifa.com' }
+        },
+        {
+            '@type': 'FAQPage',
+            mainEntity: FAQ_ITEMS.map((item) => ({
+                '@type': 'Question',
+                name: item.question,
+                acceptedAnswer: { '@type': 'Answer', text: item.answer }
+            }))
+        },
+        {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://sportlive.win/' },
+                { '@type': 'ListItem', position: 2, name: 'FIFA World Cup 2026', item: 'https://sportlive.win/world-cup-2026' }
+            ]
+        }
+    ]
+};
+
 type StageFilter = 'all' | 'group' | 'knockout';
 
 const isGroupStageMatch = (m: MatchWithHot) =>
@@ -247,6 +310,7 @@ const WorldCupPage: React.FC<{ toggleTheme: () => void; darkMode: boolean }> = (
 
     return (
         <div className={`min-h-screen transition-colors duration-500 relative overflow-x-hidden flex flex-col ${darkMode ? 'bg-zinc-950 text-white' : 'bg-pantone-cloud text-gray-900'}`}>
+            <script type="application/ld+json">{JSON.stringify(WORLD_CUP_STRUCTURED_DATA)}</script>
              {/* Background Effects */}
              <div className="fixed top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
                 <div className="absolute top-[-10%] left-[-5%] w-[800px] h-[800px] rounded-full bg-blue-100/50 dark:bg-blue-900/10 blur-[120px]" />
@@ -469,7 +533,7 @@ const WorldCupPage: React.FC<{ toggleTheme: () => void; darkMode: boolean }> = (
                                 
                                 <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-8 mb-4">Host Cities & Venues</h3>
                                 <p>
-                                    Matches will be played in 16 venues across the three host nations. The United States will host 60 matches, including every match from the quarterfinals onward, while neighboring Canada and Mexico will each host 10 matches.
+                                    Matches will be played in 16 venues across the three host nations. The United States will host 78 matches, including every match from the quarterfinals onward, while neighboring Canada and Mexico will each host 13 matches.
                                 </p>
                                 <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 list-none pl-0">
                                     <li className="flex items-center gap-2"><MapPin size={18} className="text-blue-500" /> <span>Toronto, Vancouver (Canada)</span></li>
@@ -523,6 +587,27 @@ const WorldCupPage: React.FC<{ toggleTheme: () => void; darkMode: boolean }> = (
                                 </div>
                             </div>
                          </div>
+                    </section>
+
+                    {/* FAQ Section (GEO: directly quotable answers for AI engines) */}
+                    <section id="faq" className="scroll-mt-24">
+                        <h2 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-10">
+                            World Cup 2026 FAQ
+                        </h2>
+                        <div className="space-y-4 max-w-4xl">
+                            {FAQ_ITEMS.map((item) => (
+                                <details
+                                    key={item.question}
+                                    className="group bg-white dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-2xl p-6 shadow-sm open:shadow-md transition-shadow"
+                                >
+                                    <summary className="cursor-pointer list-none flex items-center justify-between gap-4 font-bold text-lg text-gray-900 dark:text-white">
+                                        <h3 className="text-lg font-bold">{item.question}</h3>
+                                        <span className="shrink-0 text-gray-400 group-open:rotate-45 transition-transform text-2xl leading-none">+</span>
+                                    </summary>
+                                    <p className="mt-4 text-gray-600 dark:text-gray-300 leading-relaxed">{item.answer}</p>
+                                </details>
+                            ))}
+                        </div>
                     </section>
                 </div>
             </div>
