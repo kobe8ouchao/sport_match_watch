@@ -1,7 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Header from './Header';
 import Footer from './Footer';
-import { MapPin, Calendar, Ticket, Trophy, Users, Globe } from 'lucide-react';
+import { MapPin, Calendar, Ticket, Trophy, Users, Globe, Loader2 } from 'lucide-react';
+import { fetchStandings, fetchWorldCupMatches } from '../services/api';
+import { StandingEntry } from '../types';
+import { MatchWithHot, DEFAULT_TEAM_LOGO } from '../constants';
 
 const COUNTRY_CODES: { [key: string]: string } = {
     'Mexico': 'mx',
@@ -107,20 +110,140 @@ const GROUPS = [
     }
 ];
 
+type StageFilter = 'all' | 'group' | 'knockout';
+
+const isGroupStageMatch = (m: MatchWithHot) =>
+    (m.tournamentName || '').toLowerCase().includes('group');
+
 const WorldCupPage: React.FC<{ toggleTheme: () => void; darkMode: boolean }> = ({ toggleTheme, darkMode }) => {
-    
+    const [standings, setStandings] = useState<StandingEntry[]>([]);
+    const [standingsLoading, setStandingsLoading] = useState(true);
+    const [matches, setMatches] = useState<MatchWithHot[]>([]);
+    const [matchesLoading, setMatchesLoading] = useState(true);
+    const [stageFilter, setStageFilter] = useState<StageFilter>('all');
+
     useEffect(() => {
-        document.title = "FIFA World Cup 2026™ - Canada, Mexico, USA - Match Schedule & Groups";
-        const metaDesc = document.querySelector('meta[name="description"]');
-        if (metaDesc) {
-            metaDesc.setAttribute('content', "FIFA World Cup 2026™ in Canada, Mexico, and USA. View the match schedule, groups, ticket information, and latest news for the 48-team tournament.");
-        } else {
-            const meta = document.createElement('meta');
-            meta.name = 'description';
-            meta.content = "FIFA World Cup 2026™ in Canada, Mexico, and USA. View the match schedule, groups, ticket information, and latest news for the 48-team tournament.";
-            document.head.appendChild(meta);
-        }
+        const load = async () => {
+            try {
+                const data = await fetchStandings('fifa.world');
+                setStandings(data);
+            } catch (error) {
+                console.error('Failed to load World Cup standings', error);
+            } finally {
+                setStandingsLoading(false);
+            }
+        };
+        load();
     }, []);
+
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const data = await fetchWorldCupMatches();
+                setMatches(data);
+            } catch (error) {
+                console.error('Failed to load World Cup matches', error);
+            } finally {
+                setMatchesLoading(false);
+            }
+        };
+        load();
+    }, []);
+
+    // Group live standings by group name; fall back to static draw when API has no data
+    const groupStandings = useMemo(() => {
+        const map = new Map<string, StandingEntry[]>();
+        standings.forEach((entry) => {
+            const group = entry.group || 'Group';
+            if (!map.has(group)) map.set(group, []);
+            map.get(group)!.push(entry);
+        });
+        map.forEach((entries) => {
+            entries.sort((a, b) =>
+                (a.stats.rank || 0) - (b.stats.rank || 0) ||
+                (b.stats.points || 0) - (a.stats.points || 0) ||
+                (b.stats.goalDiff || 0) - (a.stats.goalDiff || 0)
+            );
+        });
+        return map;
+    }, [standings]);
+
+    const filteredMatches = useMemo(() => {
+        if (stageFilter === 'group') return matches.filter(isGroupStageMatch);
+        if (stageFilter === 'knockout') return matches.filter(m => !isGroupStageMatch(m));
+        return matches;
+    }, [matches, stageFilter]);
+
+    const matchesByDate = useMemo(() => {
+        const groups = new Map<string, MatchWithHot[]>();
+        filteredMatches.forEach((m) => {
+            const key = m.startTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key)!.push(m);
+        });
+        return Array.from(groups.entries());
+    }, [filteredMatches]);
+
+    const renderMatchRow = (m: MatchWithHot) => {
+        const finished = m.status === 'FINISHED';
+        const live = m.status === 'LIVE';
+        const timeLabel = m.startTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+        const homeWin = finished && m.homeScore > m.awayScore;
+        const awayWin = finished && m.awayScore > m.homeScore;
+
+        return (
+            <button
+                key={m.id}
+                onClick={() => window.open(`/match/fifa.world/${m.id}`, '_blank')}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-white dark:bg-white/5 border border-gray-100 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors text-left"
+            >
+                {/* Status */}
+                <span className={`w-12 shrink-0 text-xs font-bold text-center px-1.5 py-1 rounded-full ${
+                    live
+                        ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 animate-pulse'
+                        : finished
+                            ? 'bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400'
+                            : 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                }`}>
+                    {live ? (m.minute || 'LIVE') : finished ? 'FT' : timeLabel}
+                </span>
+
+                {/* Home team */}
+                <span className={`flex-1 flex items-center justify-end gap-2 min-w-0 ${homeWin ? 'font-bold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-gray-300'}`}>
+                    <span className="truncate text-sm">{m.homeTeam.name}</span>
+                    <img
+                        src={m.homeTeam.logo || DEFAULT_TEAM_LOGO}
+                        alt={m.homeTeam.name}
+                        className="w-6 h-6 object-contain shrink-0"
+                        onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_TEAM_LOGO; }}
+                    />
+                </span>
+
+                {/* Score / time */}
+                <span className="w-16 shrink-0 text-center font-black text-base text-gray-900 dark:text-white tabular-nums">
+                    {finished || live ? `${m.homeScore} - ${m.awayScore}` : 'vs'}
+                </span>
+
+                {/* Away team */}
+                <span className={`flex-1 flex items-center gap-2 min-w-0 ${awayWin ? 'font-bold text-gray-900 dark:text-white' : 'font-medium text-gray-700 dark:text-gray-300'}`}>
+                    <img
+                        src={m.awayTeam.logo || DEFAULT_TEAM_LOGO}
+                        alt={m.awayTeam.name}
+                        className="w-6 h-6 object-contain shrink-0"
+                        onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_TEAM_LOGO; }}
+                    />
+                    <span className="truncate text-sm">{m.awayTeam.name}</span>
+                </span>
+
+                {/* Stage badge */}
+                {m.tournamentName && (
+                    <span className="hidden md:inline-block shrink-0 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-white/10 px-2.5 py-1 rounded-full max-w-[140px] truncate">
+                        {m.tournamentName}
+                    </span>
+                )}
+            </button>
+        );
+    };
 
     return (
         <div className={`min-h-screen transition-colors duration-500 relative overflow-x-hidden flex flex-col ${darkMode ? 'bg-zinc-950 text-white' : 'bg-pantone-cloud text-gray-900'}`}>
@@ -161,7 +284,10 @@ const WorldCupPage: React.FC<{ toggleTheme: () => void; darkMode: boolean }> = (
                         
                         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                             <a href="#groups" className="px-8 py-4 rounded-full bg-white text-gray-900 font-bold text-lg hover:scale-105 transition-transform shadow-xl w-full sm:w-auto">
-                                View Groups
+                                Group Standings
+                            </a>
+                            <a href="#results" className="px-8 py-4 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white font-bold text-lg hover:bg-white/20 transition-colors w-full sm:w-auto">
+                                Match Results
                             </a>
                             <a href="#info" className="px-8 py-4 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white font-bold text-lg hover:bg-white/20 transition-colors w-full sm:w-auto">
                                 Tournament Info
@@ -173,49 +299,159 @@ const WorldCupPage: React.FC<{ toggleTheme: () => void; darkMode: boolean }> = (
                 {/* Main Content */}
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full space-y-20">
                     
-                    {/* Groups Section */}
+                    {/* Group Standings Section */}
                     <section id="groups" className="scroll-mt-24">
                         <div className="flex items-center justify-between mb-10">
                             <div>
-                                <h2 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-2">Final Draw Groups</h2>
-                                <p className="text-gray-500 dark:text-gray-400 text-lg">The 48 qualified nations have been drawn into 12 groups.</p>
+                                <h2 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-2">Group Standings</h2>
+                                <p className="text-gray-500 dark:text-gray-400 text-lg">
+                                    Live tables for all 12 groups. Top 2 teams advance to the Round of 32.
+                                </p>
                             </div>
+                            {standingsLoading && <Loader2 className="animate-spin text-gray-400 shrink-0" size={24} />}
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                            {GROUPS.map((group) => (
-                                <div key={group.name} className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-3xl p-6 shadow-lg hover:shadow-xl transition-shadow">
-                                    <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-100 dark:border-white/10">
-                                        <h3 className="text-xl font-bold text-gray-900 dark:text-white">{group.name}</h3>
-                                        <Trophy size={20} className="text-yellow-500" />
+                            {GROUPS.map((group) => {
+                                const entries = groupStandings.get(group.name) || [];
+                                const hasLiveData = entries.length > 0;
+                                return (
+                                    <div key={group.name} className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-3xl p-5 shadow-lg hover:shadow-xl transition-shadow">
+                                        <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100 dark:border-white/10">
+                                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">{group.name}</h3>
+                                            <Trophy size={18} className="text-yellow-500" />
+                                        </div>
+                                        <table className="w-full text-xs">
+                                            <thead>
+                                                <tr className="text-gray-400 dark:text-gray-500 border-b border-gray-50 dark:border-white/5">
+                                                    <th className="pb-2 pl-1 w-5 text-left">#</th>
+                                                    <th className="pb-2 text-left">Team</th>
+                                                    <th className="pb-2 text-center w-6">P</th>
+                                                    <th className="pb-2 text-center w-6">W</th>
+                                                    <th className="pb-2 text-center w-6">D</th>
+                                                    <th className="pb-2 text-center w-6">L</th>
+                                                    <th className="pb-2 text-center w-8">GD</th>
+                                                    <th className="pb-2 text-center w-8 font-bold">Pts</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {hasLiveData ? entries.map((entry, idx) => (
+                                                    <tr key={entry.team.id} className={`border-l-2 ${idx < 2 ? 'border-l-green-400' : 'border-l-transparent'}`}>
+                                                        <td className="py-2 pl-1 text-gray-500 dark:text-gray-400 font-medium">{idx + 1}</td>
+                                                        <td className="py-2">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <img
+                                                                    src={entry.team.logo || getFlagUrl(entry.team.name) || DEFAULT_TEAM_LOGO}
+                                                                    alt={entry.team.shortName}
+                                                                    className="w-4 h-4 object-contain shrink-0"
+                                                                    onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_TEAM_LOGO; }}
+                                                                />
+                                                                <span className="font-semibold text-gray-800 dark:text-gray-200 truncate max-w-[80px]" title={entry.team.name}>
+                                                                    {entry.team.shortName}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="py-2 text-center text-gray-500">{entry.stats.gamesPlayed}</td>
+                                                        <td className="py-2 text-center text-gray-500">{entry.stats.wins}</td>
+                                                        <td className="py-2 text-center text-gray-500">{entry.stats.draws}</td>
+                                                        <td className="py-2 text-center text-gray-500">{entry.stats.losses}</td>
+                                                        <td className="py-2 text-center text-gray-500">
+                                                            {(entry.stats.goalDiff || 0) > 0 ? `+${entry.stats.goalDiff}` : entry.stats.goalDiff}
+                                                        </td>
+                                                        <td className="py-2 text-center font-bold text-gray-900 dark:text-white">{entry.stats.points}</td>
+                                                    </tr>
+                                                )) : group.teams.map((team, idx) => {
+                                                    const flagUrl = getFlagUrl(team);
+                                                    return (
+                                                        <tr key={team} className="border-l-2 border-l-transparent">
+                                                            <td className="py-2 pl-1 text-gray-500 dark:text-gray-400 font-medium">{idx + 1}</td>
+                                                            <td className="py-2">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    {flagUrl ? (
+                                                                        <img src={flagUrl} alt={`${team} flag`} className="w-4 h-3 object-cover rounded-sm shrink-0" />
+                                                                    ) : (
+                                                                        <Globe size={14} className="text-gray-400 shrink-0" />
+                                                                    )}
+                                                                    <span className="font-semibold text-gray-800 dark:text-gray-200 truncate max-w-[80px]" title={team}>
+                                                                        {team}
+                                                                    </span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="py-2 text-center text-gray-400">0</td>
+                                                            <td className="py-2 text-center text-gray-400">0</td>
+                                                            <td className="py-2 text-center text-gray-400">0</td>
+                                                            <td className="py-2 text-center text-gray-400">0</td>
+                                                            <td className="py-2 text-center text-gray-400">0</td>
+                                                            <td className="py-2 text-center font-bold text-gray-500">0</td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
                                     </div>
-                                    <ul className="space-y-3">
-                                        {group.teams.map((team, idx) => {
-                                            const flagUrl = getFlagUrl(team);
-                                            return (
-                                                <li key={idx} className="flex items-center gap-3">
-                                                    <span className="w-6 h-6 flex items-center justify-center bg-gray-100 dark:bg-white/10 rounded-full text-xs font-bold text-gray-500 dark:text-gray-400 shrink-0">
-                                                        {idx + 1}
-                                                    </span>
-                                                    {flagUrl ? (
-                                                        <img 
-                                                            src={flagUrl} 
-                                                            alt={`${team} flag`} 
-                                                            className="w-6 h-4 object-cover rounded-sm shadow-sm"
-                                                        />
-                                                    ) : (
-                                                        <div className="w-6 h-6 flex items-center justify-center bg-gray-100 dark:bg-white/10 rounded-full shrink-0">
-                                                            <Globe size={14} className="text-gray-400" />
-                                                        </div>
-                                                    )}
-                                                    <span className="font-semibold text-gray-800 dark:text-gray-200">{team}</span>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
+                    </section>
+
+                    {/* Match Results Section */}
+                    <section id="results" className="scroll-mt-24">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
+                            <div>
+                                <h2 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-2">Match Results & Schedule</h2>
+                                <p className="text-gray-500 dark:text-gray-400 text-lg">
+                                    All 104 matches from the group stage to the final.
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {([
+                                    { key: 'all', label: 'All' },
+                                    { key: 'group', label: 'Group Stage' },
+                                    { key: 'knockout', label: 'Knockout' },
+                                ] as { key: StageFilter; label: string }[]).map(({ key, label }) => (
+                                    <button
+                                        key={key}
+                                        onClick={() => setStageFilter(key)}
+                                        className={`px-4 py-2 rounded-full text-sm font-semibold transition-all border ${
+                                            stageFilter === key
+                                                ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 border-gray-900 dark:border-white'
+                                                : 'bg-white/80 dark:bg-white/5 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/10'
+                                        }`}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {matchesLoading ? (
+                            <div className="flex justify-center items-center py-20">
+                                <Loader2 className="animate-spin text-gray-400" size={40} />
+                            </div>
+                        ) : matchesByDate.length > 0 ? (
+                            <div className="space-y-8">
+                                {matchesByDate.map(([date, dayMatches]) => (
+                                    <div key={date} className="space-y-3">
+                                        <div className="flex items-center space-x-3 border-b border-gray-200 dark:border-white/10 pb-2">
+                                            <h3 className="text-lg font-bold text-gray-800 dark:text-gray-200">{date}</h3>
+                                            <span className="text-xs font-semibold bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded-full">
+                                                {dayMatches.length} {dayMatches.length === 1 ? 'Match' : 'Matches'}
+                                            </span>
+                                        </div>
+                                        <div className="space-y-2">
+                                            {dayMatches.map(renderMatchRow)}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="bg-white dark:bg-white/5 rounded-3xl p-12 text-center border border-dashed border-gray-200 dark:border-white/10">
+                                <Calendar className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
+                                <p className="text-gray-500 dark:text-gray-400 font-medium">
+                                    Match data is not available yet. Check back once the tournament schedule is published.
+                                </p>
+                            </div>
+                        )}
                     </section>
 
                     {/* SEO / Info Section */}

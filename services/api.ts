@@ -675,6 +675,23 @@ export const fetchMatches = async (leagueId: string, date: Date): Promise<Matche
   }
 };
 
+// Fetch all World Cup 2026 matches using the season-year query (date ranges return 400 on this endpoint)
+export const fetchWorldCupMatches = async (): Promise<MatchWithHot[]> => {
+  try {
+    const response = await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?dates=2026&limit=200');
+    if (!response.ok) return [];
+    const data = await response.json();
+    if (!Array.isArray(data.events)) return [];
+    return data.events
+      .map((event: any) => transformEspnEvent(event, 'fifa.world'))
+      .filter((m: MatchWithHot | null): m is MatchWithHot => Boolean(m))
+      .sort((a: MatchWithHot, b: MatchWithHot) => a.startTime.getTime() - b.startTime.getTime());
+  } catch (error) {
+    console.error('Failed to fetch World Cup matches:', error);
+    return [];
+  }
+};
+
 const fetchNbaTeamRecord = async (teamId: string): Promise<string> => {
   try {
     const response = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${teamId}`);

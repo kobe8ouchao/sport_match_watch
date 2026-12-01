@@ -24,6 +24,7 @@ const SEO = () => {
     let image = 'https://sportlive.win/logo.png';
     let url = 'https://sportlive.win' + path + location.search;
     let type = 'website';
+    let keywords = 'NBA, Premier League, La Liga, Bundesliga, Ligue 1, Serie A, live scores, results, standings, fixtures, sports news';
 
     // Route-specific logic
     if (path.startsWith('/standings/')) {
@@ -78,6 +79,10 @@ const SEO = () => {
     } else if (path === '/fixture-difficulty') {
         title = 'FPL Fixture Difficulty Ticker - Live FDR';
         description = 'Advanced FPL Fixture Difficulty Ticker with live updates from ESPN data. Plan your transfers with our smart difficulty ratings.';
+    } else if (path === '/world-cup-2026') {
+        title = 'FIFA World Cup 2026 Standings, Results & Schedule - All 12 Groups';
+        description = 'Complete FIFA World Cup 2026 coverage: standings for all 12 groups, every match result and score, knockout bracket and full schedule from the 48-team tournament.';
+        keywords = 'World Cup 2026, FIFA World Cup 2026, World Cup standings, World Cup groups, World Cup results, World Cup scores, World Cup 2026 schedule, group stage standings, knockout bracket, 48 teams, Canada Mexico USA';
     }
     // Note: Match detail pages handle their own title to include team names
     // However, if we want global OG tags for them, we might need to handle them here or let them override.
@@ -109,7 +114,7 @@ const SEO = () => {
 
     // Standard Meta
     updateMeta('description', description);
-    updateMeta('keywords', 'NBA, Premier League, La Liga, Bundesliga, Ligue 1, Serie A, live scores, results, standings, fixtures, sports news');
+    updateMeta('keywords', keywords);
 
     // OpenGraph
     updateOG('og:title', title);

@@ -362,7 +362,7 @@ const Dashboard: React.FC = () => {
         <div className="sticky top-0 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-2 mb-6 bg-pantone-cloud/80 dark:bg-zinc-950/80 backdrop-blur-md transition-colors duration-500 border-b border-gray-200/50 dark:border-white/5 flex items-center justify-between gap-4">
           <div className="flex-1 overflow-hidden">
             <LeagueNav
-              leagues={LEAGUES}
+              leagues={LEAGUES.filter(l => l.id !== 'fifa.world')}
               selectedLeagueId={selectedLeagueId}
               onSelectLeague={handleSelectLeague}
             />
@@ -615,7 +615,6 @@ const Dashboard: React.FC = () => {
             <div className="w-full space-y-6">
               {(selectedLeagueId === 'top' || selectedLeagueId === 'following') ? (
                 <>
-                  <StandingsWidget leagueId="fifa.world" highlightTeamIds={selectedLeagueId === 'following' ? followedTeamIds : undefined} />
                   <StandingsWidget leagueId="nba" highlightTeamIds={selectedLeagueId === 'following' ? followedTeamIds : undefined} />
                   <StandingsWidget leagueId="eng.1" highlightTeamIds={selectedLeagueId === 'following' ? followedTeamIds : undefined} />
                   <StandingsWidget leagueId="esp.1" highlightTeamIds={selectedLeagueId === 'following' ? followedTeamIds : undefined} />
