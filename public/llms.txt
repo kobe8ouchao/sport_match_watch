@@ -1,0 +1,64 @@
+# Sports Match — sportlive.win
+
+> Free live scores, results, fixtures and standings for major sports competitions: NBA, NFL, Premier League, La Liga, Bundesliga, Serie A, Ligue 1, UEFA Champions League, domestic cups, ATP tennis and the FIFA World Cup 2026. Data is sourced from ESPN public APIs and refreshed continuously.
+
+Sports Match (sportlive.win) is a free, no-login sports dashboard. Every page shows real-time scores, results, league tables and schedules. The flagship tournament page covers the FIFA World Cup 2026 (June 11 – July 19, 2026; Canada, Mexico, USA; 48 teams, 12 groups, 104 matches) with all group standings and every match result.
+
+## Key pages
+
+- [Live scores & results (home)](https://sportlive.win/): today's matches across all covered leagues
+- [Match schedule](https://sportlive.win/schedule): upcoming fixtures for all major leagues, browsable by date
+- [All leagues](https://sportlive.win/leagues): index of every league hub and standings page
+- [FIFA World Cup 2026](https://sportlive.win/world-cup-2026): all 12 group standings, all 104 match results and schedule, tournament info and FAQ
+- [News, guides & previews](https://sportlive.win/news): viewing guides and explainers for major events
+
+## League hubs (live scores, results & fixtures)
+
+- [NBA](https://sportlive.win/nba-live-scores)
+- [NFL](https://sportlive.win/nfl-scores)
+- [Premier League](https://sportlive.win/premier-league-fixtures)
+- [La Liga](https://sportlive.win/la-liga-standings)
+- [Bundesliga](https://sportlive.win/bundesliga-scores)
+- [Serie A](https://sportlive.win/serie-a-live-football)
+- [Ligue 1](https://sportlive.win/ligue-1-match-stats)
+- [UEFA Champions League](https://sportlive.win/champions-league-results)
+- [FA Cup](https://sportlive.win/fa-cup-fixtures)
+- [Copa del Rey](https://sportlive.win/copa-del-rey-scores)
+- [Coppa Italia](https://sportlive.win/coppa-italia-results)
+- [ATP Tennis](https://sportlive.win/tennis)
+
+## Standings
+
+- [NBA standings](https://sportlive.win/standings/nba)
+- [NFL standings](https://sportlive.win/standings/nfl)
+- [Premier League table](https://sportlive.win/standings/eng.1)
+- [La Liga table](https://sportlive.win/standings/esp.1)
+- [Serie A table](https://sportlive.win/standings/ita.1)
+- [Bundesliga table](https://sportlive.win/standings/ger.1)
+- [Ligue 1 table](https://sportlive.win/standings/fra.1)
+
+## Fantasy sports tools (free, no login)
+
+- [Fantasy tools hub](https://sportlive.win/game-tools)
+- [Fantasy Premier League tools & guide](https://sportlive.win/fantasy-premier-league)
+- [FPL player comparison radar](https://sportlive.win/player-compare)
+- [FPL fixture difficulty ticker](https://sportlive.win/fixture-difficulty)
+- [NBA fantasy basketball tools](https://sportlive.win/nba-fantasy)
+- [NFL fantasy football tools](https://sportlive.win/nfl-fantasy)
+
+## FIFA World Cup 2026 guides
+
+- [Qualifiers & live scores](https://sportlive.win/world-cup-2026-qualifiers-live-scores)
+- [Schedule & live scores](https://sportlive.win/world-cup-2026-schedule-live-scores)
+- [Groups, draw & standings](https://sportlive.win/world-cup-2026-groups-draw-standings)
+- [Host cities, venues & stadiums](https://sportlive.win/world-cup-2026-host-cities-venues-stadiums)
+- [Qualified teams — 48 nations](https://sportlive.win/world-cup-2026-qualified-teams-48-nations)
+- [Tickets, prices & hospitality](https://sportlive.win/world-cup-2026-tickets-prices-hospitality)
+- [Knockout bracket & Round of 32](https://sportlive.win/world-cup-2026-knockout-bracket-round-of-32)
+
+## Data & freshness
+
+- Source: ESPN public APIs (site.api.espn.com).
+- Live match data refreshes every few seconds; standings and results update daily.
+- All content is free to access and may be cited with attribution to sportlive.win.
+- Full XML sitemap: https://sportlive.win/sitemap.xml

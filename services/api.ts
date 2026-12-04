@@ -3,6 +3,7 @@ import { formatDateForApi, isSameDay } from '../utils';
 import { MatchWithHot } from '../constants';
 import atpPlayer1000 from './atp-player1000.json';
 import wtaPlayer1000 from './wta-player1000.json';
+import { WTA_LOCAL_HEADSHOT_FILES } from './wtaLocalHeadshots';
 
 export interface MatchesResponse {
   matches: MatchWithHot[];
@@ -138,6 +139,24 @@ const WTA_HEADSHOT_MAP: TennisHeadshotMap = new Map(
   })
 );
 
+// Local WTA headshots bundled in /public/headshots/wta — always preferred over remote URLs
+const WTA_LOCAL_HEADSHOT_MAP: TennisHeadshotMap = new Map(
+  WTA_LOCAL_HEADSHOT_FILES.flatMap((file) => {
+    const name = file.replace(/\.(png|jpe?g)$/i, '').replace(/_/g, ' ');
+    return buildTennisNameAliases(name).map((alias) => [alias, `/headshots/wta/${file}`] as const);
+  })
+);
+
+const getLocalWtaHeadshot = (...names: (string | undefined)[]): string | undefined => {
+  for (const name of names) {
+    for (const alias of buildTennisNameAliases(name)) {
+      const local = WTA_LOCAL_HEADSHOT_MAP.get(alias);
+      if (local) return local;
+    }
+  }
+  return undefined;
+};
+
 const fetchAtpHeadshotMap = async (): Promise<TennisHeadshotMap> => ATP_HEADSHOT_MAP;
 const fetchWtaHeadshotMap = async (): Promise<TennisHeadshotMap> => WTA_HEADSHOT_MAP;
 
@@ -168,6 +187,15 @@ const getEntityHeadshot = (
   competitor: any,
   options?: { leagueId?: string; tennisHeadshotMap?: TennisHeadshotMap }
 ) => {
+  if (options?.leagueId === 'tennis.wta') {
+    const local = getLocalWtaHeadshot(
+      competitor?.athlete?.displayName,
+      competitor?.athlete?.fullName,
+      competitor?.athlete?.shortName
+    );
+    if (local) return local;
+  }
+
   const espnHeadshot = getImageHref(competitor?.athlete?.headshot);
   if (espnHeadshot) return espnHeadshot;
 
@@ -378,7 +406,7 @@ const transformEspnEvent = (event: any, leagueId: string): MatchWithHot | null =
       name: getEntityName(home),
       shortName: getEntityShortName(home),
       logo: getEntityLogo(home),
-      headshot: getEntityHeadshot(home),
+      headshot: getEntityHeadshot(home, { leagueId }),
       link: getEntityLink(home),
       linescores: home.linescores,
     },
@@ -387,7 +415,7 @@ const transformEspnEvent = (event: any, leagueId: string): MatchWithHot | null =
       name: getEntityName(away),
       shortName: getEntityShortName(away),
       logo: getEntityLogo(away),
-      headshot: getEntityHeadshot(away),
+      headshot: getEntityHeadshot(away, { leagueId }),
       link: getEntityLink(away),
       linescores: away.linescores,
     },
@@ -1535,7 +1563,8 @@ const fetchTennisLeagueRanking = async (
             displayName: athleteData?.displayName || athleteData?.fullName || 'Unknown Player',
             shortName: athleteData?.shortName || athleteData?.displayName || 'Unknown Player',
             headshot:
-              getImageHref(athleteData?.headshot)
+              (leagueSlug === 'wta' ? getLocalWtaHeadshot(athleteData?.displayName, athleteData?.fullName) : undefined)
+              || getImageHref(athleteData?.headshot)
               || headshotMap?.get(normalizeTennisPlayerName(athleteData?.displayName || athleteData?.fullName))
               || getTennisHeadshotById(athleteId),
             flag: getImageHref(athleteData?.flag) || getImageHref(athleteData?.citizenshipCountry?.flag),
